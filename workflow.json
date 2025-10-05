@@ -1,0 +1,545 @@
+{
+  "name": "WhatsApp Google Drive Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "=data.command.startsWith(\"LIST\") ? \"file\" : data.command.startsWith(\"DELETE\") ? \"file\" : data.command.startsWith(\"MOVE\") ? \"file\" : data.command.startsWith(\"RENAME\") ? \"file\" : data.command.startsWith(\"SUMMARY\") ? \"file\" : \"file\"",
+        "operation": "=data.command.startsWith(\"LIST\") ? \"list\" : data.command.startsWith(\"DELETE\") ? \"delete\" : data.command.startsWith(\"MOVE\") ? \"copy\" : data.command.startsWith(\"RENAME\") ? \"update\" : data.command.startsWith(\"SUMMARY\") ? \"list\" : \"upload\"",
+        "folderId": "={{ $json.folderId }}",
+        "fileId": "={{ $json.fileId }}",
+        "options": {
+          "q": "={{ data.command.startsWith(\"LIST\") ? \"'\" + $json.folderId + \"' in parents\" : \"\" }}"
+        }
+      },
+      "name": "Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 1,
+      "position": [
+        740,
+        300
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "1",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "resource": "message",
+        "operation": "send",
+        "to": "={{ $json.from }}",
+        "message": "={{ $json.responseMessage }}"
+      },
+      "name": "WhatsApp",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        300
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "2",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-webhook",
+        "options": {}
+      },
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "whatsapp-google-drive-webhook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.message.startsWith(\"LIST\") }}",
+              "operation": "equals",
+              "value2": "true"
+            }
+          ]
+        }
+      },
+      "name": "LIST Command",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        460,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.message.startsWith(\"DELETE\") }}",
+              "operation": "equals",
+              "value2": "true"
+            }
+          ]
+        }
+      },
+      "name": "DELETE Command",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.message.startsWith(\"MOVE\") }}",
+              "operation": "equals",
+              "value2": "true"
+            }
+          ]
+        }
+      },
+      "name": "MOVE Command",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        460,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.message.startsWith(\"SUMMARY\") }}",
+              "operation": "equals",
+              "value2": "true"
+            }
+          ]
+        }
+      },
+      "name": "SUMMARY Command",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        460,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.message.startsWith(\"RENAME\") }}",
+              "operation": "equals",
+              "value2": "true"
+            }
+          ]
+        }
+      },
+      "name": "RENAME Command",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        460,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.message.startsWith(\"UPLOAD\") }}",
+              "operation": "equals",
+              "value2": "true"
+            }
+          ]
+        }
+      },
+      "name": "UPLOAD Command",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        460,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "// Parse the command and extract folder path\nconst command = items[0].body.message;\nconst folderPath = command.replace(\"LIST \", \"\").trim();\n\n// Function to get folder ID from path\nasync function getFolderId(path) {\n  // This is a simplified version - in production, you'd need to traverse the folder structure\n  // For demo purposes, we'll assume the folder exists and return a placeholder ID\n  return \"folder-id-placeholder\";\n}\n\n// Get the folder ID\nconst folderId = await getFolderId(folderPath);\n\nreturn [\n  {\n    json: {\n      command: command,\n      folderId: folderId,\n      folderPath: folderPath\n    }\n  }\n];"
+      },
+      "name": "Process LIST Command",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        600,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "// Parse the command and extract file path\nconst command = items[0].body.message;\nconst filePath = command.replace(\"DELETE \", \"\").trim();\n\n// Function to get file ID from path\nasync function getFileId(path) {\n  // This is a simplified version - in production, you'd need to traverse the folder structure\n  // For demo purposes, we'll assume the file exists and return a placeholder ID\n  return \"file-id-placeholder\";\n}\n\n// Get the file ID\nconst fileId = await getFileId(filePath);\n\nreturn [\n  {\n    json: {\n      command: command,\n      fileId: fileId,\n      filePath: filePath\n    }\n  }\n];"
+      },
+      "name": "Process DELETE Command",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        600,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "// Parse the command and extract source and destination paths\nconst command = items[0].body.message;\nconst paths = command.replace(\"MOVE \", \"\").trim().split(\" \");\nconst sourcePath = paths[0];\nconst destinationPath = paths[1];\n\n// Functions to get file and folder IDs from paths\nasync function getFileId(path) {\n  // This is a simplified version - in production, you'd need to traverse the folder structure\n  // For demo purposes, we'll assume the file exists and return a placeholder ID\n  return \"file-id-placeholder\";\n}\n\nasync function getFolderId(path) {\n  // This is a simplified version - in production, you'd need to traverse the folder structure\n  // For demo purposes, we'll assume the folder exists and return a placeholder ID\n  return \"destination-folder-id-placeholder\";\n}\n\n// Get the file and destination folder IDs\nconst fileId = await getFileId(sourcePath);\nconst destinationFolderId = await getFolderId(destinationPath);\n\nreturn [\n  {\n    json: {\n      command: command,\n      fileId: fileId,\n      sourcePath: sourcePath,\n      destinationPath: destinationPath,\n      destinationFolderId: destinationFolderId\n    }\n  }\n];"
+      },
+      "name": "Process MOVE Command",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        600,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "// Parse the command and extract folder path\nconst command = items[0].body.message;\nconst folderPath = command.replace(\"SUMMARY \", \"\").trim();\n\n// Function to get folder ID from path\nasync function getFolderId(path) {\n  // This is a simplified version - in production, you'd need to traverse the folder structure\n  // For demo purposes, we'll assume the folder exists and return a placeholder ID\n  return \"folder-id-placeholder\";\n}\n\n// Get the folder ID\nconst folderId = await getFolderId(folderPath);\n\nreturn [\n  {\n    json: {\n      command: command,\n      folderId: folderId,\n      folderPath: folderPath\n    }\n  }\n];"
+      },
+      "name": "Process SUMMARY Command",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        600,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "// Parse the command and extract old and new file names\nconst command = items[0].body.message;\nconst fileNames = command.replace(\"RENAME \", \"\").trim().split(\" \");\nconst oldFileName = fileNames[0];\nconst newFileName = fileNames[1];\n\n// Function to get file ID from name\nasync function getFileId(name) {\n  // This is a simplified version - in production, you'd need to search for the file\n  // For demo purposes, we'll assume the file exists and return a placeholder ID\n  return \"file-id-placeholder\";\n}\n\n// Get the file ID\nconst fileId = await getFileId(oldFileName);\n\nreturn [\n  {\n    json: {\n      command: command,\n      fileId: fileId,\n      oldFileName: oldFileName,\n      newFileName: newFileName\n    }\n  }\n];"
+      },
+      "name": "Process RENAME Command",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        600,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "// Parse the command and extract folder path and file name\nconst command = items[0].body.message;\nconst parts = command.replace(\"UPLOAD \", \"\").trim().split(\" \");\nconst folderPath = parts[0];\nconst fileName = parts[1];\n\n// Function to get folder ID from path\nasync function getFolderId(path) {\n  // This is a simplified version - in production, you'd need to traverse the folder structure\n  // For demo purposes, we'll assume the folder exists and return a placeholder ID\n  return \"folder-id-placeholder\";\n}\n\n// Get the folder ID\nconst folderId = await getFolderId(folderPath);\n\n// Get the file data from the attachment\nconst fileData = items[0].body.mediaUrl; // This would be the URL or base64 data of the attached file\n\nreturn [\n  {\n    json: {\n      command: command,\n      folderId: folderId,\n      folderPath: folderPath,\n      fileName: fileName,\n      fileData: fileData\n    }\n  }\n];"
+      },
+      "name": "Process UPLOAD Command",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        600,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "// Process the Google Drive response based on the command\nconst command = items[0].command;\nlet responseMessage = \"\";\n\nif (command.startsWith(\"LIST\")) {\n  // Format the list of files\n  const files = items[0].files || [];\n  if (files.length === 0) {\n    responseMessage = `No files found in ${items[0].folderPath}`;\n  } else {\n    responseMessage = `Files in ${items[0].folderPath}:\\n`;\n    files.forEach(file => {\n      responseMessage += `- ${file.name} (${file.mimeType})\\n`;\n    });\n  }\n} else if (command.startsWith(\"DELETE\")) {\n  responseMessage = `File ${items[0].filePath} has been deleted successfully.`;\n} else if (command.startsWith(\"MOVE\")) {\n  responseMessage = `File ${items[0].sourcePath} has been moved to ${items[0].destinationPath} successfully.`;\n} else if (command.startsWith(\"RENAME\")) {\n  responseMessage = `File ${items[0].oldFileName} has been renamed to ${items[0].newFileName} successfully.`;\n} else if (command.startsWith(\"UPLOAD\")) {\n  responseMessage = `File ${items[0].fileName} has been uploaded to ${items[0].folderPath} successfully.`;\n}\n\nreturn [\n  {\n    json: {\n      ...items[0],\n      responseMessage: responseMessage,\n      from: \"user-phone-number\" // This would be the user's phone number from the original request\n    }\n  }\n];"
+      },
+      "name": "Format Response",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "apiKey": "{{ $env.OPENAI_API_KEY }}",
+        "model": "gpt-4",
+        "prompt": "=Please summarize the following document(s):\\n\\n{{ $json.fileContent }}\\n\\nProvide a concise summary that captures the main points and key information.",
+        "options": {
+          "maxTokens": 500
+        }
+      },
+      "name": "AI Summary",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        740,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "// Process the file list and prepare for summarization\nconst files = items[0].files || [];\nconst summaryPromises = [];\n\n// Function to get file content\nasync function getFileContent(fileId) {\n  // This is a simplified version - in production, you'd need to download and process the file\n  // For demo purposes, we'll return placeholder content\n  return \"This is the content of the file that would be extracted for summarization.\";\n}\n\n// Get content for each file that can be summarized (PDFs, Docs, TXT)\nfor (const file of files) {\n  if (['application/pdf', 'application/vnd.google-apps.document', 'text/plain'].includes(file.mimeType)) {\n    const content = await getFileContent(file.id);\n    summaryPromises.push({\n      fileName: file.name,\n      fileContent: content\n    });\n  }\n}\n\n// Return the files to be summarized\nreturn summaryPromises.map(item => ({ json: item }));"
+      },
+      "name": "Prepare Files for Summary",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        740,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "// Combine all the summaries into one response\nconst folderPath = items[0].folderPath;\nlet responseMessage = `Summaries for files in ${folderPath}:\\n\\n`;\n\n// Add each file summary to the response\nitems.forEach(item => {\n  responseMessage += `File: ${item.fileName}\\n`;\n  responseMessage += `Summary: ${item.summary}\\n\\n`;\n});\n\nreturn [\n  {\n    json: {\n      responseMessage: responseMessage,\n      from: \"user-phone-number\" // This would be the user's phone number from the original request\n    }\n  }\n];"
+      },
+      "name": "Combine Summaries",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        900,
+        500
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "LIST Command",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "DELETE Command",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "MOVE Command",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "SUMMARY Command",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RENAME Command",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "UPLOAD Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LIST Command": {
+      "true": [
+        [
+          {
+            "node": "Process LIST Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DELETE Command": {
+      "true": [
+        [
+          {
+            "node": "Process DELETE Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MOVE Command": {
+      "true": [
+        [
+          {
+            "node": "Process MOVE Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SUMMARY Command": {
+      "true": [
+        [
+          {
+            "node": "Process SUMMARY Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RENAME Command": {
+      "true": [
+        [
+          {
+            "node": "Process RENAME Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "UPLOAD Command": {
+      "true": [
+        [
+          {
+            "node": "Process UPLOAD Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process LIST Command": {
+      "main": [
+        [
+          {
+            "node": "Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process DELETE Command": {
+      "main": [
+        [
+          {
+            "node": "Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process MOVE Command": {
+      "main": [
+        [
+          {
+            "node": "Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process RENAME Command": {
+      "main": [
+        [
+          {
+            "node": "Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process UPLOAD Command": {
+      "main": [
+        [
+          {
+            "node": "Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Format Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Response": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process SUMMARY Command": {
+      "main": [
+        [
+          {
+            "node": "Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Files for Summary": {
+      "main": [
+        [
+          {
+            "node": "AI Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Summary": {
+      "main": [
+        [
+          {
+            "node": "Combine Summaries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Summaries": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {},
+  "versionId": "1",
+  "id": "1",
+  "meta": {
+    "instanceId": "1"
+  },
+  "tags": []
+}
